@@ -6,6 +6,7 @@ const p = await b.newPage({ viewport: { width: 1366, height: 768 } });
 const errors = []; p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 await p.goto(process.env.URL ?? new URL('./docs/index.html', import.meta.url).href);
 await p.waitForFunction(() => document.querySelector('#loading.is-done'));
+assert.match(await p.innerText('.credit'), /تم صنعه من قبل معاذ/);
 await p.click('#start'); await p.waitForFunction(() => document.body.dataset.station === 'planets');
 await p.waitForTimeout(1500);
 const text = (s) => p.textContent(s);
