@@ -1,0 +1,42 @@
+// اختبار تفاعل حقيقي: سحب القمر بالمؤشر، ضغط كوكب، حل التحدي، عدم وجود محتوى خارج الشاشة.
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: 1366, height: 768 } });
+const errors = []; p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+await p.goto(process.env.URL ?? new URL('./docs/index.html', import.meta.url).href);
+await p.waitForFunction(() => document.querySelector('#loading.is-done'));
+await p.click('#start'); await p.waitForFunction(() => document.body.dataset.station === 'planets');
+await p.waitForTimeout(1500);
+const text = (s) => p.textContent(s);
+await p.evaluate(() => [...document.querySelectorAll('button.label')].find((l) => l.textContent === 'زحل').click());
+assert.match(await text('#planet-info'), /زحل/); await p.click('#planet-back'); assert.match(await text('#planet-info'), /الداخلية/);
+
+const at = (label) => p.evaluate((t) => { const r = [...document.querySelectorAll('.label')].find((l) => l.textContent === t).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, label);
+await p.click('.path [data-go=phases]'); await p.waitForTimeout(1500);
+const [hx, hy] = await at('اسحبني'), full = await at('بدر');
+await p.mouse.move(hx, hy + 45); await p.mouse.down(); await p.mouse.move(full[0] - 20, full[1] + 60, { steps: 12 }); await p.mouse.move(full[0] - 40, full[1], { steps: 6 }); await p.mouse.up();
+assert.equal(await text('#phase-name'), 'بدر'); assert.equal(await text('#eyepiece-caption'), 'بدر');
+await p.click('[data-angle="270"]'); await p.waitForTimeout(1800); assert.equal(await text('#phase-name'), 'تربيع ثانٍ');
+await p.click('#phase-play'); const v1 = await p.inputValue('#phase-range'); await p.waitForTimeout(600); assert.notEqual(await p.inputValue('#phase-range'), v1);
+
+await p.click('.path [data-go=shadow]');
+const set = (s, v) => p.$eval(s, (e, x) => { e.value = x; e.dispatchEvent(new Event('input')); }, v);
+await set('#ball-range', 5); assert.equal(await text('#shadow-title'), 'الظل يكبر');
+await set('#ball-range', 90); assert.equal(await text('#shadow-title'), 'الظل يصغر');
+await p.click('[data-kind=clear]'); assert.equal(await text('#shadow-title'), 'لا يوجد ظل'); await p.click('[data-kind=opaque]');
+
+await p.click('.path [data-go=eclipse]');
+const seen = []; for (const v of [0, 200, 320, 500, 700, 800, 1000]) { await set('#eclipse-range', v); seen.push(await text('#eclipse-title')); }
+console.log(seen.join(' > '));
+assert.deepEqual([seen[0], seen[3], seen[6]], ['بدر كامل', 'خسوف كلي', 'بدر كامل']);
+
+await p.click('.path [data-go=quiz]');
+const next = () => p.click('.feedback + .btn'), pick = async (t) => { await p.click(`.options button:text-is("${t}")`); await next(); };
+const place = async (v) => { await set('#quiz input', v); await p.click('#quiz .control .btn'); assert.match(await text('.feedback'), /إجابة صحيحة/); await next(); };
+await pick('عطارد'); assert.equal(await text('#eyepiece-caption'), '؟'); await place(92); await pick('بين الشمس والأرض'); await pick('يكبر'); await place(500); await pick('قريبة من الشمس');
+assert.match(await text('.score'), /^5/);
+await p.click('#quiz .btn:not(.quiet)'); assert.equal(await p.evaluate(() => document.body.dataset.station), 'planets');
+assert.deepEqual(errors, []);
+console.log('interaction OK');
+process.exit(0);

@@ -1,0 +1,25 @@
+{
+  "name": "moon-in-your-hand",
+  "version": "1.0.0",
+  "description": "3D interactive lesson: planets, moon phases, shadow, lunar eclipse",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node interact.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/readex-pro": "^5.3.1",
+    "@fontsource/lalezar": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  },
+  "private": true
+}

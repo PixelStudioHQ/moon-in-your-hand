@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>القمر في يدك | المجموعة الشمسية وأطوار القمر والخسوف</title>
+<meta name="description" content="درس تفاعلي ثلاثي الأبعاد: حرّك القمر بيدك وشاهد أطواره وخسوفه.">
+<meta name="theme-color" content="#073a42">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23073a42'/%3E%3Cpath d='M16 5a11 11 0 0 1 0 22a15 15 0 0 0 0-22z' fill='%23ffc22e'/%3E%3C/svg%3E">
+<style>/*__CSS__*/</style>
+</head>
+<body data-station="cover">
+
+<main class="app">
+  <section class="stage" id="stage" aria-label="المشهد ثلاثي الأبعاد">
+    <h1 class="cover-title" aria-label="القمر في يدك"><span>القمر</span><span>في يدك</span></h1>
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <div class="labels" id="labels"></div>
+
+    <figure class="eyepiece" id="eyepiece" hidden>
+      <canvas id="eyepiece-canvas" width="300" height="300" aria-hidden="true"></canvas>
+      <figcaption><small id="eyepiece-title"></small><b id="eyepiece-caption"></b></figcaption>
+    </figure>
+
+    <button class="stage-back" id="planet-back" type="button" hidden>كل الكواكب</button>
+
+    <div class="cover-actions">
+      <p>حرّك القمر، وشاهد ضوءه يتغيّر أمامك.<br>درس تفاعلي عن الأرض والشمس والقمر.</p>
+      <button class="btn btn-main" id="start" type="button">ابدأ الجولة</button>
+    </div>
+    <p class="loading" id="loading" role="status">نجهّز السماء…</p>
+    <p class="no-webgl" id="no-webgl" role="alert" hidden>متصفحك لا يعرض المشاهد ثلاثية الأبعاد. جرّب فتح الصفحة في Chrome أو Safari حديث. الشرح والأسئلة ما زالت تعمل.</p>
+  </section>
+
+  <aside class="panel" id="panel" aria-live="off">
+
+    <article data-panel="planets" hidden>
+      <h2>8 كواكب تدور حول نجم واحد</h2>
+      <p class="lead">اضغط على أي كوكب لتقترب منه.</p>
+      <div class="segmented" role="group" aria-label="مجموعة الكواكب" id="planet-groups">
+        <button type="button" data-group="all" aria-pressed="true">الكل</button>
+        <button type="button" data-group="inner" aria-pressed="false">الداخلية</button>
+        <button type="button" data-group="outer" aria-pressed="false">الخارجية</button>
+      </div>
+      <div class="chips" id="planet-chips"></div>
+      <div id="planet-info" aria-live="polite"></div>
+      <details>
+        <summary>علّل: لماذا لا تتصادم الكواكب؟</summary>
+        <p>لأنها تدور في مدارات بيضاوية الشكل، وكل مدار له بُعد مختلف عن الشمس.</p>
+      </details>
+      <p class="note">الأحجام والمسافات في المشهد مقرّبة للتوضيح، وليست بالمقياس الحقيقي.</p>
+      <button class="btn btn-next" type="button" data-go="phases">التالي: أطوار القمر</button>
+    </article>
+
+    <article data-panel="phases" hidden>
+      <h2>القمر لا يتغيّر، نحن نراه من زاوية مختلفة</h2>
+      <p class="lead">اسحب القمر حول الأرض، وراقب شكله في المنظار.</p>
+      <div class="readout" aria-live="polite">
+        <b id="phase-name"></b><span id="phase-day"></span>
+        <p id="phase-text"></p>
+      </div>
+      <div class="control">
+        <label for="phase-range">موقع القمر خلال الشهر العربي</label>
+        <div class="control-row">
+          <button class="btn-play" type="button" id="phase-play" aria-label="تشغيل الشهر"></button>
+          <input type="range" id="phase-range" min="0" max="360" step="1" value="45">
+        </div>
+      </div>
+      <div class="phase-strip" id="phase-strip" role="group" aria-label="أطوار القمر الثمانية"></div>
+      <details>
+        <summary>علّل: لماذا تحدث أطوار القمر؟</summary>
+        <p>لأن القمر يدور حول الأرض، فيتغيّر موقعه بالنسبة للأرض والشمس، ويختلف الجزء المضاء الذي نراه منه.</p>
+      </details>
+      <details>
+        <summary>ما الفرق بين المحاق والبدر؟</summary>
+        <p><b>المحاق:</b> القمر بين الشمس والأرض، ووجهه المواجه لنا مظلم.<br><b>البدر:</b> الأرض بين الشمس والقمر، ووجهه المواجه لنا مضيء بالكامل.</p>
+      </details>
+      <button class="btn btn-next" type="button" data-go="shadow">التالي: تجربة الظل</button>
+    </article>
+
+    <article data-panel="shadow" hidden>
+      <h2>اصنع ظلًا، وستفهم الخسوف</h2>
+      <p class="lead">مصباح وكرة وحائل. حرّكها وراقب الظل.</p>
+      <div class="control">
+        <label for="ball-range">بُعد الكرة عن المصباح</label>
+        <div class="control-row"><span>قريبة</span><input type="range" id="ball-range" min="0" max="100" value="35"><span>بعيدة</span></div>
+      </div>
+      <div class="control">
+        <label for="screen-range">بُعد الحائل عن الكرة</label>
+        <div class="control-row"><span>قريب</span><input type="range" id="screen-range" min="0" max="100" value="80"><span>بعيد</span></div>
+      </div>
+      <div class="segmented" role="group" aria-label="نوع الكرة" id="ball-kind">
+        <button type="button" data-kind="opaque" aria-pressed="true">كرة معتمة</button>
+        <button type="button" data-kind="clear" aria-pressed="false">كرة شفافة</button>
+      </div>
+      <div class="readout" aria-live="polite"><b id="shadow-title"></b><p id="shadow-text"></p></div>
+      <dl class="terms">
+        <div><dt class="umbra">الظل</dt><dd>منطقة مظلمة لا يصل إليها الضوء، لأن جسمًا معتمًا يعترض مساره.</dd></div>
+        <div><dt class="penumbra">شبه الظل</dt><dd>منطقة شبه مضيئة تحيط بالظل، ويصل إليها جزء من الضوء.</dd></div>
+      </dl>
+      <button class="btn btn-next" type="button" data-go="eclipse">التالي: خسوف القمر</button>
+    </article>
+
+    <article data-panel="eclipse" hidden>
+      <h2>الآن الأرض هي الكرة، والقمر هو الحائل</h2>
+      <p class="lead">اسحب القمر ليدخل في ظل الأرض.</p>
+      <div class="readout" aria-live="polite"><b id="eclipse-title"></b><p id="eclipse-text"></p></div>
+      <div class="control">
+        <label for="eclipse-range">حركة القمر خلف الأرض</label>
+        <div class="control-row">
+          <button class="btn-play" type="button" id="eclipse-play" aria-label="تشغيل الخسوف"></button>
+          <input type="range" id="eclipse-range" min="0" max="1000" value="0">
+        </div>
+      </div>
+      <details>
+        <summary>متى يحدث خسوف القمر؟</summary>
+        <p>عندما يكون القمر بدرًا، وتقع الأرض بين الشمس والقمر، فيدخل القمر في ظل الأرض. يحدث هذا مرة أو مرتين في العام.</p>
+      </details>
+      <details>
+        <summary>لماذا لا يحدث الخسوف كل شهر؟ <em>معلومة إضافية</em></summary>
+        <p>لأن مدار القمر مائل قليلًا (نحو 5 درجات)، فيمر البدر في أغلب الشهور فوق ظل الأرض أو تحته.</p>
+      </details>
+      <button class="btn btn-next" type="button" data-go="quiz">التالي: التحدي</button>
+    </article>
+
+    <article data-panel="quiz" hidden>
+      <div id="quiz"></div>
+    </article>
+  </aside>
+
+  <nav class="path" aria-label="محطات الجولة">
+    <button type="button" data-go="planets">الكواكب</button>
+    <button type="button" data-go="phases">الأطوار</button>
+    <button type="button" data-go="shadow">الظل</button>
+    <button type="button" data-go="eclipse">الخسوف</button>
+    <button type="button" data-go="quiz">التحدي</button>
+  </nav>
+</main>
+
+<script>/*__JS__*/</script>
+</body>
+</html>
