@@ -93,27 +93,51 @@ export function lineThrough(points, color, { opacity = 1, dashed = false, loop =
   return line;
 }
 
-/** أشعة متحركة من الشمس حتى يتضح اتجاه الضوء. */
+/** أسهم تتحرك من الشمس حتى يتضح اتجاه الضوء. */
 export function createRays({ fromX, toX, rows, color = 0xffc22e }) {
-  const group = new THREE.Group();
-  const dashes = [];
+  const group = new THREE.Group(), arrows = [];
+  const shaft = new THREE.BoxGeometry(0.75, 0.035, 0.035).translate(-0.515, 0, 0);
+  const head = new THREE.ConeGeometry(0.11, 0.28, 12).rotateZ(-Math.PI / 2);
   for (const z of rows) {
-    for (let i = 0; i < 3; i++) {
-      const dash = lineThrough([new THREE.Vector3(-0.4, 0, 0), new THREE.Vector3(0.4, 0, 0)], color, { opacity: 0 });
-      dash.position.z = z;
-      dashes.push({ dash, phase: i / 3 + Math.abs(z) * 0.07 });
-      group.add(dash);
+    for (let i = 0; i < 2; i++) {
+      const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false });
+      const arrow = new THREE.Group().add(new THREE.Mesh(shaft, material), new THREE.Mesh(head, material));
+      arrow.position.z = z;
+      arrows.push({ arrow, material, phase: i / 2 });
+      group.add(arrow);
     }
   }
   let time = 0;
   group.userData.update = (dt) => {
-    time += dt * 0.22;
-    for (const { dash, phase } of dashes) {
+    time += dt * 0.16;
+    for (const { arrow, material, phase } of arrows) {
       const t = (time + phase) % 1;
-      dash.position.x = fromX + (toX - fromX) * t;
-      dash.material.opacity = Math.sin(t * Math.PI) * 0.75;
+      arrow.position.x = THREE.MathUtils.lerp(fromX, toX, t);
+      material.opacity = Math.sin(t * Math.PI) ** 0.7 * 0.8;
     }
   };
   group.userData.update(0);
   return group;
+}
+
+/** حلقة نابضة حول الجسم القابل للسحب، تختفي بعد أول سحب. */
+export function createGrip(radius) {
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(radius * 1.28, radius * 1.4, 64),
+    new THREE.MeshBasicMaterial({ color: 0xffc22e, transparent: true, side: THREE.DoubleSide, depthWrite: false }),
+  );
+  let time = 0;
+  ring.userData.update = (dt, camera, isVisible) => {
+    ring.visible = isVisible;
+    time += dt;
+    ring.quaternion.copy(camera.quaternion);
+    ring.scale.setScalar(1 + 0.07 * Math.sin(time * 3.4));
+    ring.material.opacity = 0.7 + 0.3 * Math.sin(time * 3.4);
+  };
+  return ring;
+}
+
+/** يدوّر حواف المخروط حول محور x حتى تنطبق على حدّه كما تراه الكاميرا. */
+export function alignSilhouette(edges, camera) {
+  edges.rotation.x = Math.atan2(camera.position.y, -camera.position.z);
 }

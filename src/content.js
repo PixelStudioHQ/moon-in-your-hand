@@ -1,17 +1,17 @@
 // محتوى الدرس. حقائق الكتاب في fields، وأي شيء من خارج صفحاته في extra ويظهر بعلامة «معلومة إضافية».
 export const PLANETS = [
-  { id: 'mercury', name: 'عطارد', group: 'inner', swatch: '#a59a8c', orbit: 4.3, size: 0.5, speed: 1.6, start: 2.2,
+  { id: 'mercury', name: 'عطارد', group: 'inner', swatch: '#a59a8c', orbit: 4.2, size: 0.52, speed: 1.6, start: 3.7,
     fields: { 'القشرة': 'رقيقة جدًا، مليئة بالحفر بسبب سقوط النيازك', 'الغلاف الجوي': 'رقيق جدًا، من غازي الهيدروجين والهيليوم', 'القطر': '4878 كم', 'البراكين': 'لا توجد به براكين نشطة' } },
-  { id: 'venus', name: 'الزهرة', group: 'inner', swatch: '#e8bd6c', orbit: 6, size: 0.76, speed: 1.2, start: 0.6,
+  { id: 'venus', name: 'الزهرة', group: 'inner', swatch: '#e8bd6c', orbit: 6.2, size: 0.8, speed: 1.2, start: 1.9,
     fields: { 'القشرة': 'سميكة مقارنة بقشرة عطارد', 'الغلاف الجوي': 'كثيف جدًا، من غاز ثاني أكسيد الكربون بشكل رئيسي', 'القطر': '12120 كم', 'البراكين': 'به العديد من البراكين النشطة' } },
-  { id: 'earth', name: 'الأرض', group: 'inner', swatch: '#3f8fd0', orbit: 8, size: 0.8, speed: 1, start: 4.4, nickname: 'كوكب الحياة',
+  { id: 'earth', name: 'الأرض', group: 'inner', swatch: '#3f8fd0', orbit: 8.5, size: 0.86, speed: 1, start: 5.3, nickname: 'كوكب الحياة',
     fields: { 'القشرة': 'أكثر سمكًا من قشرة الزهرة', 'الغلاف الجوي': 'من غازي الأكسجين والنيتروجين بشكل رئيسي', 'القطر': '12756 كم', 'البراكين': 'به العديد من البراكين النشطة' } },
-  { id: 'mars', name: 'المريخ', group: 'inner', swatch: '#cf5a35', orbit: 9.9, size: 0.6, speed: 0.8, start: 3.3, nickname: 'الكوكب الأحمر',
+  { id: 'mars', name: 'المريخ', group: 'inner', swatch: '#cf5a35', orbit: 10.8, size: 0.66, speed: 0.8, start: 3.1, nickname: 'الكوكب الأحمر',
     fields: { 'القشرة': 'سميكة، مقاربة لسمك قشرة الأرض', 'الغلاف الجوي': 'من غاز ثاني أكسيد الكربون بشكل رئيسي', 'القطر': '6787 كم', 'البراكين': 'به آثار براكين ضخمة، ولا يوجد به نشاط بركاني حاليًا' } },
-  { id: 'jupiter', name: 'المشتري', group: 'outer', swatch: '#d9a878', orbit: 13.2, size: 1.6, speed: 0.44, start: 5.5, extra: 'أكبر كواكب المجموعة الشمسية، والبقعة الحمراء عليه عاصفة ضخمة.' },
-  { id: 'saturn', name: 'زحل', group: 'outer', swatch: '#e3cf97', orbit: 17.2, size: 1.3, speed: 0.32, start: 2.7, extra: 'حلقاته مكوّنة من قطع من الجليد والصخور.' },
-  { id: 'uranus', name: 'أورانوس', group: 'outer', swatch: '#9fe0df', orbit: 20.6, size: 0.98, speed: 0.23, start: 4.1, extra: 'يدور حول نفسه وهو مائل على جانبه تقريبًا.' },
-  { id: 'neptune', name: 'نبتون', group: 'outer', swatch: '#4474e0', orbit: 23.4, size: 0.95, speed: 0.18, start: 0.9, extra: 'أبعد كواكب المجموعة الشمسية عن الشمس.' },
+  { id: 'jupiter', name: 'المشتري', group: 'outer', swatch: '#d9a878', orbit: 14.4, size: 1.65, speed: 0.44, start: 0.15, extra: 'أكبر كواكب المجموعة الشمسية، والبقعة الحمراء عليه عاصفة ضخمة.' },
+  { id: 'saturn', name: 'زحل', group: 'outer', swatch: '#e3cf97', orbit: 18.6, size: 1.35, speed: 0.32, start: 2.6, extra: 'حلقاته مكوّنة من قطع من الجليد والصخور.' },
+  { id: 'uranus', name: 'أورانوس', group: 'outer', swatch: '#9fe0df', orbit: 22.2, size: 1.05, speed: 0.23, start: 4.4, extra: 'يدور حول نفسه وهو مائل على جانبه تقريبًا.' },
+  { id: 'neptune', name: 'نبتون', group: 'outer', swatch: '#4474e0', orbit: 25.4, size: 1.05, speed: 0.18, start: 1.15, extra: 'أبعد كواكب المجموعة الشمسية عن الشمس.' },
 ];
 
 export const GROUPS = {
@@ -35,7 +35,7 @@ export const ECLIPSE_STAGES = {
   clear: { title: 'بدر كامل', text: 'الأرض بين الشمس والقمر، لكن القمر لم يدخل ظلها بعد.' },
   penumbra: { title: 'في شبه الظل', text: 'جزء من ضوء الشمس ما زال يصل إلى القمر، فيخفت قليلًا.' },
   partial: { title: 'خسوف جزئي', text: 'جزء من القمر في ظل الأرض، فيبدو كأنه ينقص شيئًا فشيئًا.' },
-  total: { title: 'خسوف كلي', text: 'القمر كله في ظل الأرض. قد يظهر بلون نحاسي خافت بدل أن يختفي (معلومة إضافية).' },
+  total: { title: 'خسوف كلي', text: 'القمر كله في ظل الأرض فيظلم. معلومة إضافية: قد يبدو نحاسيًا خافتًا.' },
 };
 
 export const QUIZ = [

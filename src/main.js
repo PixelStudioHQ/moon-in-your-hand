@@ -14,7 +14,7 @@ const $$ = (selector) => [...document.querySelectorAll(selector)];
 const nextFrame = () => new Promise((resolve) => { setTimeout(resolve, 30); });
 const press = (buttons, isPressed) => buttons.forEach((button) => button.setAttribute('aria-pressed', String(isPressed(button))));
 
-let stage = null, quiz = null;
+let stage = null, quiz = null, lastUmbra = null;
 const scenes = {};
 
 function goTo(station) {
@@ -23,6 +23,7 @@ function goTo(station) {
   $$('.path button').forEach((button) => { if (button.dataset.go === station) button.setAttribute('aria-current', 'step'); else button.removeAttribute('aria-current'); });
   $('#panel').scrollTop = 0;
   quiz?.stop();
+  lastUmbra = null;
   selectPlanet(null);
   if (station === 'quiz') { quiz?.start(); return; }
   if (scenes[station]) showScene(station);
@@ -85,15 +86,16 @@ function phaseIcon(angle) {
   return `<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15.6" fill="#17454d" stroke="#7b9a98" stroke-width="1"/>${lit}</svg>`;
 }
 
-function showPhase(angle) {
-  const phase = phaseAt(angle);
+/** shown = ما يظهر الآن، goal = المكان الذي طلبه المستخدم (الشريط يتبعه حتى لا يصارع الإصبع). */
+function showPhase({ shown, goal }) {
+  const phase = phaseAt(shown);
   if ($('#phase-name').textContent !== phase.name) {
     $('#phase-name').textContent = phase.name;
     $('#phase-day').textContent = phase.day;
     $('#phase-text').textContent = phase.text;
     press($$('#phase-strip button'), (button) => Number(button.dataset.angle) === phase.angle);
   }
-  $('#phase-range').value = angle;
+  $('#phase-range').value = goal;
   $('#phase-range').setAttribute('aria-valuetext', phase.name);
   setPlayButton('#phase-play', scenes.phases?.isPlaying(), 'الشهر');
 }
@@ -103,30 +105,36 @@ function setPlayButton(selector, isPlaying, what) {
   $(selector).setAttribute('aria-label', `${isPlaying ? 'إيقاف' : 'تشغيل'} ${what}`);
 }
 
+const showPhaseOnly = (angle) => showPhase({ shown: angle, goal: angle });
+
 function bindPhases() {
   const fromCrescent = [...PHASES.slice(1), PHASES[0]];
   $('#phase-strip').innerHTML = fromCrescent.map((p) => `<button type="button" data-angle="${p.angle}" aria-pressed="false">${phaseIcon(p.angle)}${p.name}</button>`).join('');
   $('#phase-strip').addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
-    if (scenes.phases) scenes.phases.glide(Number(button.dataset.angle)); else showPhase(Number(button.dataset.angle));
+    if (scenes.phases) scenes.phases.glide(Number(button.dataset.angle)); else showPhaseOnly(Number(button.dataset.angle));
   });
-  $('#phase-range').addEventListener('input', (event) => { if (scenes.phases) scenes.phases.setAngle(Number(event.target.value)); else showPhase(Number(event.target.value)); });
+  $('#phase-range').addEventListener('input', (event) => { if (scenes.phases) scenes.phases.setAngle(Number(event.target.value)); else showPhaseOnly(Number(event.target.value)); });
   $('#phase-play').addEventListener('click', () => scenes.phases?.togglePlay());
-  showPhase(45);
+  showPhaseOnly(45);
 }
 
 /* ---------- الظل ---------- */
-let lastUmbra = null;
-function showShadow({ umbra, isOpaque }) {
-  const [title, text] = !isOpaque
-    ? ['لا يوجد ظل', 'الكرة الشفافة تسمح بنفاذ الضوء خلالها، فلا يتكوّن لها ظل.']
-    : lastUmbra !== null && umbra > lastUmbra + 1e-4 ? ['الظل يكبر', 'كلما اقتربت الكرة من المصباح، أو ابتعد الحائل، اتسع الظل.']
-      : lastUmbra !== null && umbra < lastUmbra - 1e-4 ? ['الظل يصغر', 'كلما ابتعدت الكرة عن المصباح، أو اقترب الحائل، صغر الظل.']
-        : ['ظل وحوله شبه ظل', 'الكرة المعتمة لا تسمح بنفاذ الضوء، فيتكوّن لها ظل على الحائل.'];
+function showShadow({ umbra, isOpaque, ball, screen }) {
+  $('#ball-range').value = ball * 100;
+  $('#screen-range').value = screen * 100;
+  const change = lastUmbra === null ? null : umbra - lastUmbra;
   lastUmbra = isOpaque ? umbra : null;
-  $('#shadow-title').textContent = title;
-  $('#shadow-text').textContent = text;
+  const isSettling = isOpaque && change !== null && Math.abs(change) < 1e-4; // نهاية الحركة: نبقي الجملة كما هي
+  if (!isSettling) {
+    const [title, text] = !isOpaque
+      ? ['لا يوجد ظل', 'الكرة الشفافة تسمح بنفاذ الضوء خلالها، فلا يتكوّن لها ظل.']
+      : change === null ? ['ظل وحوله شبه ظل', 'الكرة المعتمة لا تسمح بنفاذ الضوء، فيتكوّن لها ظل على الحائل.']
+        : change > 0 ? ['الظل يكبر', 'كلما اقتربت الكرة من المصباح، أو ابتعد الحائل، اتسع الظل.']
+          : ['الظل يصغر', 'كلما ابتعدت الكرة عن المصباح، أو اقترب الحائل، صغر الظل.'];
+    if ($('#shadow-title').textContent !== title) { $('#shadow-title').textContent = title; $('#shadow-text').textContent = text; }
+  }
   if (stage?.view === scenes.shadow) stage.setEyepieceCaption(isOpaque ? 'ظل + شبه ظل' : 'بلا ظل');
 }
 
@@ -142,10 +150,10 @@ function bindShadow() {
 }
 
 /* ---------- الخسوف ---------- */
-function showEclipse({ progress, stage: current }) {
+function showEclipse({ goal, stage: current }) {
   const { title, text } = ECLIPSE_STAGES[current];
   if ($('#eclipse-title').textContent !== title) { $('#eclipse-title').textContent = title; $('#eclipse-text').textContent = text; }
-  $('#eclipse-range').value = Math.round(progress * 1000);
+  $('#eclipse-range').value = Math.round(goal * 1000);
   $('#eclipse-range').setAttribute('aria-valuetext', title);
   setPlayButton('#eclipse-play', scenes.eclipse?.isPlaying(), 'الخسوف');
   if (stage?.view === scenes.eclipse) stage.setEyepieceCaption(title);
@@ -161,7 +169,19 @@ function createStage() {
   return new Stage({
     container: $('#stage'), canvas: $('#gl'), labelLayer: $('#labels'),
     eyepiece: { root: $('#eyepiece'), canvas: $('#eyepiece-canvas'), title: $('#eyepiece-title'), caption: $('#eyepiece-caption') },
+    overlays: [$('.path'), $('#panel')],
+    onCameraMoved: (hasMoved) => { $('#recenter').hidden = !hasMoved; },
   });
+}
+
+/** يحسب المتصفح شكل النصوص العربية مرة واحدة الآن بدل أول دخول لكل محطة. */
+function warmPanels() {
+  const panel = $('#panel'), eyepiece = $('#eyepiece'), wasHidden = eyepiece.hidden, hidden = $$('[data-panel]').filter((article) => article.hidden);
+  Object.assign(panel.style, { display: 'block', visibility: 'hidden' });
+  eyepiece.style.visibility = 'hidden'; eyepiece.hidden = false;
+  for (const article of hidden) { article.hidden = false; void article.offsetHeight; article.hidden = true; }
+  Object.assign(panel.style, { display: '', visibility: '' });
+  eyepiece.style.visibility = ''; eyepiece.hidden = wasHidden;
 }
 
 async function boot() {
@@ -185,18 +205,19 @@ async function boot() {
   $('#loading').classList.add('is-done');
 
   // باقي المشاهد تُجهّز والغلاف معروض، فلا ينتظر الطالب.
-  let wantsToStart = false;
-  start.addEventListener('click', () => { if (scenes.planets) goTo('planets'); else { wantsToStart = true; start.textContent = 'لحظة…'; } });
+  let wantsToStart = false, isReady = false;
+  start.addEventListener('click', () => { if (isReady) goTo('planets'); else { wantsToStart = true; start.textContent = 'لحظة…'; } });
   Object.assign(surfaces, await loadAllSurfaces());
   scenes.phases = createPhasesScene(stage, { onChange: showPhase });
   await nextFrame();
   scenes.eclipse = createEclipseScene(stage, { onChange: showEclipse });
   scenes.shadow = createShadowScene(stage, { onChange: showShadow });
-  scenes.shadow.setBall($('#ball-range').value / 100);
-  scenes.shadow.setScreen($('#screen-range').value / 100);
-  await nextFrame();
   scenes.planets = createPlanetsScene(stage, { onSelect: selectPlanet });
   quiz = createQuiz({ root: $('#quiz'), scenes, goTo, showScene(name) { if (name === 'planets') setPlanetGroup('all'); showScene(name); } });
+  $('#recenter').addEventListener('click', () => stage.recenter());
+  await stage.prepare([scenes.planets, scenes.phases, scenes.shadow, scenes.eclipse], Object.values(surfaces));
+  warmPanels();
+  isReady = true;
   if (wantsToStart) goTo('planets');
 }
 

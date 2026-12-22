@@ -22,6 +22,7 @@
       <figcaption><small id="eyepiece-title"></small><b id="eyepiece-caption"></b></figcaption>
     </figure>
 
+    <button class="recenter" id="recenter" type="button" hidden>أعد الزاوية</button>
     <button class="stage-back" id="planet-back" type="button" hidden>كل الكواكب</button>
 
     <div class="cover-actions">
@@ -56,16 +57,16 @@
     <article data-panel="phases" hidden>
       <h2>القمر لا يتغيّر، نحن نراه من زاوية مختلفة</h2>
       <p class="lead">اسحب القمر حول الأرض، وراقب شكله في المنظار.</p>
-      <div class="readout" aria-live="polite">
-        <b id="phase-name"></b><span id="phase-day"></span>
-        <p id="phase-text"></p>
-      </div>
       <div class="control">
         <label for="phase-range">موقع القمر خلال الشهر العربي</label>
         <div class="control-row">
           <button class="btn-play" type="button" id="phase-play" aria-label="تشغيل الشهر"></button>
           <input type="range" id="phase-range" min="0" max="360" step="1" value="45">
         </div>
+      </div>
+      <div class="readout" aria-live="polite">
+        <b id="phase-name"></b><span id="phase-day"></span>
+        <p id="phase-text"></p>
       </div>
       <div class="phase-strip" id="phase-strip" role="group" aria-label="أطوار القمر الثمانية"></div>
       <details>
@@ -105,7 +106,6 @@
     <article data-panel="eclipse" hidden>
       <h2>الآن الأرض هي الكرة، والقمر هو الحائل</h2>
       <p class="lead">اسحب القمر ليدخل في ظل الأرض.</p>
-      <div class="readout" aria-live="polite"><b id="eclipse-title"></b><p id="eclipse-text"></p></div>
       <div class="control">
         <label for="eclipse-range">حركة القمر خلف الأرض</label>
         <div class="control-row">
@@ -113,6 +113,7 @@
           <input type="range" id="eclipse-range" min="0" max="1000" value="0">
         </div>
       </div>
+      <div class="readout" aria-live="polite"><b id="eclipse-title"></b><p id="eclipse-text"></p></div>
       <details>
         <summary>متى يحدث خسوف القمر؟</summary>
         <p>عندما يكون القمر بدرًا، وتقع الأرض بين الشمس والقمر، فيدخل القمر في ظل الأرض. يحدث هذا مرة أو مرتين في العام.</p>

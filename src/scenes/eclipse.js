@@ -1,10 +1,12 @@
 import * as THREE from 'three';
-import { createEarth, createMoon, createRays, createStars, createSun, faceOrigin, lineThrough } from '../bodies.js';
+import { alignSilhouette, createEarth, createGrip, createMoon, createRays, createStars, createSun, faceOrigin, lineThrough } from '../bodies.js';
 import { makeLabel } from '../stage.js';
+import { Smooth } from '../motion.js';
 
-const EARTH = 1.25, MOON = 0.5, ORBIT = 6.2, SWEEP = 30, SHADOW_LENGTH = 11;
+const EARTH = 1.25, MOON = 0.5, ORBIT = 6.2, SUN = 2.5, SWEEP = 30, SHADOW_LENGTH = 11;
 const SHADOW = { umbra: 0.95, penumbra: 1.75 };
 const SECONDS_PER_PASS = 14;
+const GROUND = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const DAY_AMBIENT = 0.7, EYEPIECE_AMBIENT = 0.12;
 const orbitPoint = (degrees, out = new THREE.Vector3()) => out.set(Math.cos(THREE.MathUtils.degToRad(degrees)) * ORBIT, 0, Math.sin(THREE.MathUtils.degToRad(degrees)) * ORBIT);
 
@@ -19,99 +21,121 @@ function fadingAlpha() {
   const canvas = document.createElement('canvas');
   canvas.width = 1; canvas.height = 128;
   const ctx = canvas.getContext('2d'), g = ctx.createLinearGradient(0, 0, 0, 128);
-  g.addColorStop(0, '#000'); g.addColorStop(0.4, '#fff'); g.addColorStop(1, '#fff');
+  g.addColorStop(0, '#000'); g.addColorStop(0.4, '#fff'); g.addColorStop(0.86, '#fff'); g.addColorStop(1, '#000'); // يبدأ بنعومة عند الأرض بدل خط حاد عليها
   ctx.fillStyle = g; ctx.fillRect(0, 0, 1, 128);
   return new THREE.CanvasTexture(canvas);
 }
 
-function createShadowCone(radiusAtMoon, opacity, edgeColor, alphaMap) {
-  const endRadius = EARTH + ((radiusAtMoon - EARTH) / ORBIT) * SHADOW_LENGTH;
-  const group = new THREE.Group();
+const coneRadius = (radiusAtMoon, x) => EARTH + ((radiusAtMoon - EARTH) / ORBIT) * x;
+
+/** startScale يفصل المخروط قليلًا عن سطح الأرض حتى لا يتداخل السطحان وتظهر حافة مسننة. */
+function createShadowCone(radiusAtMoon, startScale, opacity, alphaMap) {
   const cone = new THREE.Mesh(
-    new THREE.CylinderGeometry(endRadius, EARTH, SHADOW_LENGTH, 64, 1, true),
+    new THREE.CylinderGeometry(coneRadius(radiusAtMoon, SHADOW_LENGTH), EARTH * startScale, SHADOW_LENGTH, 96, 1, true),
     new THREE.MeshBasicMaterial({ color: 0x010b0e, transparent: true, opacity, alphaMap, depthWrite: false }),
   );
   cone.rotation.z = -Math.PI / 2;
   cone.position.x = SHADOW_LENGTH / 2;
-  group.add(cone);
-  for (const side of [1, -1]) {
-    const edge = lineThrough([new THREE.Vector3(0, 0, side * EARTH), new THREE.Vector3(SHADOW_LENGTH * 0.8, 0, side * THREE.MathUtils.lerp(EARTH, endRadius, 0.8))], edgeColor, { opacity: 0.9, dashed: true });
+  return cone;
+}
+
+function createShadowEdges(radiusAtMoon, color) {
+  const end = SHADOW_LENGTH * 0.8;
+  return [1, -1].map((side) => {
+    const edge = lineThrough([new THREE.Vector3(0.1, side * EARTH, 0), new THREE.Vector3(end, side * coneRadius(radiusAtMoon, end), 0)], color, { opacity: 0.9, dashed: true });
     edge.renderOrder = 2; // فوق المخروط الشفاف
-    group.add(edge);
-  }
-  return group;
+    return edge;
+  });
 }
 
 export function createEclipseScene(stage, { onChange }) {
   const scene = new THREE.Scene();
-  const sun = createSun(2.5);
+  const sun = createSun(SUN);
   const earth = createEarth(EARTH);
   const moon = createMoon(MOON, SHADOW);
-  const handle = new THREE.Mesh(new THREE.SphereGeometry(MOON * 2.8, 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
-  moon.add(handle);
+  const grip = createGrip(MOON);
+  const handle = new THREE.Mesh(new THREE.SphereGeometry(MOON * 2.6, 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
   const sunlight = new THREE.DirectionalLight(0xfff2d8, 3.5);
   sunlight.position.set(-10, 0, 0);
   const ambient = new THREE.AmbientLight(0xa9cdd2, DAY_AMBIENT);
   const path = lineThrough(Array.from({ length: 49 }, (_, i) => orbitPoint(-SWEEP - 12 + (i / 48) * (SWEEP + 12) * 2)), 0xe6e8dc, { opacity: 0.55 });
-  const rays = createRays({ fromX: -7, toX: 7, rows: [-4.4, -2.6, 2.6, 4.4] });
+  const rays = createRays({ fromX: -5.6, toX: -1.8, rows: [-1.9, 0, 1.9] });
   const alpha = fadingAlpha();
-  const extras = new THREE.Group().add(earth, path, rays, createShadowCone(SHADOW.penumbra, 0.3, 0xffc22e, alpha), createShadowCone(SHADOW.umbra, 0.7, 0xff6a48, alpha));
-  scene.add(sun, extras, moon, sunlight, ambient, createStars(300));
+  const edges = new THREE.Group().add(...createShadowEdges(SHADOW.penumbra, 0xffc22e), ...createShadowEdges(SHADOW.umbra, 0xff6a48));
+  const extras = new THREE.Group().add(sun, earth, path, rays, grip, createShadowCone(SHADOW.penumbra, 1.006, 0.3, alpha), createShadowCone(SHADOW.umbra, 0.985, 0.7, alpha), edges);
+  scene.add(extras, moon, handle, sunlight, ambient, createStars(300));
 
   const eyepieceCamera = new THREE.PerspectiveCamera(11.4, 1, 0.1, 200);
-  let progress = 0, playing = false, touched = false, hidesAnswer = false;
-  const stageNow = () => eclipseStage(Math.abs(moon.position.z));
+  const progress = new Smooth(0, 20);
+  let playing = false, touched = false, hidesAnswer = false, grabOffset = 0;
+  const degreesAt = (t) => SWEEP - t * SWEEP * 2;
+  const stageAt = (t) => eclipseStage(Math.abs(orbitPoint(degreesAt(t)).z));
 
-  function place() {
-    orbitPoint(SWEEP - progress * SWEEP * 2, moon.position);
+  function report() {
+    orbitPoint(degreesAt(progress.value), moon.position);
+    handle.position.copy(moon.position);
+    grip.position.copy(moon.position);
     faceOrigin(moon);
+    onChange({ goal: progress.goal, stage: stageAt(progress.value) });
   }
-  function setProgress(next) {
-    progress = THREE.MathUtils.clamp(next, 0, 1);
-    place();
-    onChange({ progress, stage: stageNow() });
+  function setPlaying(next) {
+    playing = next;
+    progress.jump(next && progress.value >= 1 ? 0 : progress.value);
+    report();
   }
-  function setPlaying(next) { playing = next; setProgress(next && progress >= 1 ? 0 : progress); }
+  const pointerProgress = (point) => (SWEEP - THREE.MathUtils.radToDeg(Math.atan2(point.z, Math.max(point.x, 0.01)))) / (SWEEP * 2);
 
   const spot = new THREE.Vector3();
+  /** نقطة على الحد العلوي الظاهر من شبه الظل. */
+  const penumbraTop = (x) => { const r = coneRadius(SHADOW.penumbra, x), turn = edges.rotation.x, up = Math.cos(turn) >= 0 ? 1 : -1; return spot.set(x, Math.cos(turn) * r * up, Math.sin(turn) * r * up); };
   return {
     scene,
-    drag: {
-      handle,
-      start() { touched = true; if (playing) setPlaying(false); },
-      move: (point) => setProgress((SWEEP - THREE.MathUtils.radToDeg(Math.atan2(point.z, Math.max(point.x, 0.01)))) / (SWEEP * 2)),
-    },
+    maxPolar: 1.2,
+    handles: [{
+      mesh: handle,
+      plane: () => GROUND,
+      start(point) { touched = true; if (playing) setPlaying(false); grabOffset = progress.value - pointerProgress(point); },
+      move(point) { progress.goal = THREE.MathUtils.clamp(pointerProgress(point) + grabOffset, 0, 1); },
+    }],
     labels: [
-      makeLabel('اسحبني', { className: 'hint', position: () => spot.copy(moon.position).setY(MOON), below: -44, isHidden: () => touched || playing }),
+      makeLabel('اسحبني', { className: 'hint', position: () => spot.copy(moon.position).setY(MOON * 1.4), below: -34, isHidden: () => touched || playing }),
+      makeLabel('الشمس', { className: 'on-sun', position: () => spot.set(sun.position.x + SUN * 0.5, 0, 0), below: -14 }),
       makeLabel('الأرض', { position: () => spot.set(0, -EARTH * 0.78, EARTH * 0.66), below: 4 }),
-      makeLabel('الظل', { position: () => spot.set(3.6, 0, 0), below: -12, isHidden: () => hidesAnswer }),
-      makeLabel('شبه الظل', { position: () => spot.set(4.4, 0, -1.75), below: -26, isHidden: () => hidesAnswer }),
+      makeLabel('الظل', { position: () => spot.set(3.4, 0, 0), below: -13, isHidden: () => hidesAnswer }),
+      makeLabel('شبه الظل', { position: () => penumbraTop(3.4), below: -30, isHidden: () => hidesAnswer }),
     ],
     frame() {
-      sun.position.x = stage.isPortrait ? -7.6 : -9.6;
-      return stage.isPortrait
-        ? { target: new THREE.Vector3(0.2, 0, -2), halfWidth: 7.8, halfHeight: 6.8, elevation: 48 }
-        : { target: new THREE.Vector3(0.2, 0, -0.9), halfWidth: 8.7, halfHeight: 5.4, elevation: 42 };
+      sun.position.x = stage.isPortrait ? -7.4 : -9;
+      return {
+        points: [
+          new THREE.Vector3(sun.position.x + (stage.isPortrait ? 0.5 : -0.8), 0, 0),
+          ...[1, -1].flatMap((side) => [orbitPoint(side * (SWEEP + 6)), orbitPoint(side * SWEEP).setX(ORBIT + 1), new THREE.Vector3(0, 0, side * EARTH * 1.6), new THREE.Vector3(ORBIT + 1.4, 0, side)]),
+        ],
+        elevation: stage.isCompact ? 36 : stage.isPortrait ? 46 : 42,
+      };
     },
     eyepiece: {
       title: 'كما نراه من الأرض',
+      side: 'right',
       camera: eyepieceCamera,
       before() { extras.visible = false; ambient.intensity = EYEPIECE_AMBIENT; eyepieceCamera.lookAt(moon.position); },
       after() { extras.visible = true; ambient.intensity = DAY_AMBIENT; },
     },
     update(dt, camera) {
       earth.userData.update(dt); rays.userData.update(dt); sun.userData.update(dt, camera);
-      if (!playing) return;
-      setProgress(progress + dt / SECONDS_PER_PASS);
-      if (progress >= 1) setPlaying(false);
+      grip.userData.update(dt, camera, !touched && !playing);
+      alignSilhouette(edges, camera);
+      if (playing) {
+        progress.jump(Math.min(1, progress.value + dt / SECONDS_PER_PASS));
+        if (progress.value >= 1) setPlaying(false); else report();
+      } else if (progress.step(dt)) report();
     },
     leave() { playing = false; },
     isPlaying: () => playing,
     togglePlay() { setPlaying(!playing); },
-    setProgress(next) { playing = false; setProgress(next); },
-    getProgress: () => progress,
-    getStage: stageNow,
+    setProgress(next) { playing = false; touched = true; progress.goal = next; report(); },
+    getStage: () => stageAt(progress.goal),
     setQuizMode(on) { hidesAnswer = on; },
-    refresh() { setProgress(progress); },
+    refresh: report,
   };
 }

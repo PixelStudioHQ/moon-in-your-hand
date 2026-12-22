@@ -10,10 +10,11 @@ export function createCoverScene(stage) {
   scene.add(moon, light, createStars(260), new THREE.AmbientLight(0x4f9aa0, 0.45));
 
   let time = 0, lean = 0, leanGoal = 0;
-  stage.container.addEventListener('pointermove', (event) => { leanGoal = (event.clientX / innerWidth - 0.5) * -2.4; });
+  stage.container.addEventListener('pointermove', (event) => { leanGoal = (event.clientX / innerWidth - 0.5) * 2.6; });
 
   return {
     scene,
+    lockCamera: true, // السحب هنا يحرّك الضوء وليس الكاميرا
     frame: () => (stage.isPortrait
       ? { target: new THREE.Vector3(0, 0.2, 0), halfWidth: 2.7, halfHeight: 6.1, elevation: 0 }
       : { target: new THREE.Vector3(1.45 * stage.camera.aspect, 0, 0), halfWidth: 3, halfHeight: 2.75, elevation: 0 }),

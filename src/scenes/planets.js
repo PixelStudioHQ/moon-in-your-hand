@@ -3,7 +3,7 @@ import { PLANETS } from '../content.js';
 import { createEarth, createSun, createStars, lineThrough, surfaces } from '../bodies.js';
 import { makeLabel } from '../stage.js';
 
-const ECCENTRICITY = 0.25;
+const ECCENTRICITY = 0.17;
 const orbitRadius = (a, angle) => (a * (1 - ECCENTRICITY ** 2)) / (1 + ECCENTRICITY * Math.cos(angle));
 const orbitPoint = (a, angle, out = new THREE.Vector3()) => {
   const r = orbitRadius(a, angle);
@@ -30,7 +30,7 @@ function createPlanetMesh({ id, size }) {
 
 export function createPlanetsScene(stage, { onSelect }) {
   const scene = new THREE.Scene();
-  const sun = createSun(2.2);
+  const sun = createSun(1.95);
   scene.add(sun, createStars(), new THREE.PointLight(0xfff1d6, 3.5, 0, 0), new THREE.AmbientLight(0xb5d2d4, 1.3));
 
   const planets = PLANETS.map((data) => {
@@ -77,10 +77,8 @@ export function createPlanetsScene(stage, { onSelect }) {
   return {
     scene, labels,
     frame() {
-      const target = new THREE.Vector3(group === 'inner' ? -1.4 : -4, 0, 0);
-      const elevation = stage.isPortrait ? 62 : 38;
-      if (group === 'inner') return { target, halfWidth: 12.4, halfHeight: stage.isPortrait ? 11.5 : 8.6, elevation };
-      return { target, halfWidth: 27, halfHeight: stage.isPortrait ? 23 : 16.5, elevation };
+      const widest = Math.max(...planets.filter((planet) => group !== 'inner' || planet.group === 'inner').map((planet) => planet.orbit));
+      return { points: Array.from({ length: 24 }, (_, i) => orbitPoint(widest, (i / 24) * Math.PI * 2)), elevation: stage.isPortrait && !stage.isCompact ? 58 : 40 };
     },
     update(dt, camera) {
       const pace = selected ? 0.05 : 0.32;
@@ -92,14 +90,12 @@ export function createPlanetsScene(stage, { onSelect }) {
       }
       sun.userData.update(dt, camera);
     },
-    tap(raycaster) {
+    pick(raycaster) {
+      if (selected) return null;
       const [hit] = raycaster.intersectObjects(pickable(), false);
-      if (hit) onSelect(hit.object.userData.planet.id);
+      return hit ? () => onSelect(hit.object.userData.planet.id) : null;
     },
-    hover(raycaster) {
-      stage.canvas.style.cursor = raycaster.intersectObjects(pickable(), false).length ? 'pointer' : '';
-    },
-    leave() { stage.canvas.style.cursor = ''; selected = null; applyFocus(); },
+    leave() { selected = null; applyFocus(); },
     setGroup(next) { group = next; selected = null; applyFocus(); stage.flyHome(); },
     select(id) {
       selected = planets.find((planet) => planet.id === id) ?? null;
